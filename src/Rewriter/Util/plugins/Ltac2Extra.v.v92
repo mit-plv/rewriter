@@ -2,7 +2,9 @@ Require Import Ltac2.Ltac2.
 
 Declare ML Module "coq-rewriter.ltac2_extra".
 
+#[warnings="-masking-absolute-name"]
 Module Ltac2.
+  #[warnings="-masking-absolute-name"]
   Module Constr.
     Export Ltac2.Constr.
     Ltac2 @ external equal_nounivs : constr -> constr -> bool := "coq-rewriter.ltac2_extra" "constr_equal_nounivs".

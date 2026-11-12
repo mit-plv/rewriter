@@ -30,7 +30,7 @@ Require Import Rewriter.Util.Tactics.PrintGoal.
 Require Import Rewriter.Util.Tactics.CacheTerm.
 Require Import Rewriter.Util.Tactics2.Notations.
 Require Import Rewriter.Util.HProp.
-Import Coq.Lists.List ListNotations. Local Open Scope bool_scope. Local Open Scope Z_scope.
+Import Stdlib.Lists.List ListNotations. Local Open Scope bool_scope. Local Open Scope Z_scope.
 
 Import EqNotations.
 Module Compilers.
@@ -532,7 +532,7 @@ Module Compilers.
         | Some res => res
         | None => Control.zero (Reification_failure (fprintf "Unrecognized type: %t" ty))
         end.
-      #[deprecated(since="8.15",note="Use Ltac2 reify_base_via_list instead.")]
+      #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 reify_base_via_list instead.")]
        Ltac reify_base_via_list base base_interp all_base_and_interp ty :=
         let f := ltac2:(base base_interp all_base_and_interp ty
                         |- Control.refine (fun () => reify_base_via_list (Ltac1.get_to_constr "base" base) (Ltac1.get_to_constr "base_interp" base_interp) (Ltac1.get_to_constr "all_base_and_interp" all_base_and_interp) (Ltac1.get_to_constr "ty" ty))) in
@@ -540,22 +540,22 @@ Module Compilers.
 
       Ltac2 reify_base_type_via_list (base : constr) (base_interp : constr) (all_base_and_interp : constr) : constr -> constr :=
         Compilers.base.reify base (reify_base_via_list base base_interp all_base_and_interp).
-      #[deprecated(since="8.15",note="Use Ltac2 reify_base_type_via_list instead.")]
+      #[warnings="-deprecated-tactic-since-8.15", deprecated(since="8.15",note="Use Ltac2 reify_base_type_via_list instead.")]
        Ltac reify_base_type_via_list base base_interp all_base_and_interp :=
         Compilers.base.reify base ltac:(reify_base_via_list base base_interp all_base_and_interp).
       Ltac2 reify_type_via_list (base : constr) (base_interp : constr) (all_base_and_interp : constr) : constr -> constr :=
         Compilers.type.reify (reify_base_type_via_list base base_interp all_base_and_interp) '(base.type $base).
-      #[deprecated(since="8.15",note="Use Ltac2 reify_type_via_list instead.")]
+      #[warnings="-deprecated-tactic-since-8.15", deprecated(since="8.15",note="Use Ltac2 reify_type_via_list instead.")]
        Ltac reify_type_via_list base base_interp all_base_and_interp :=
         Compilers.type.reify ltac:(reify_base_type_via_list base base_interp all_base_and_interp) constr:(base.type base).
       Ltac2 reify_pattern_base_type_via_list (base : constr) (base_interp : constr) (all_base_and_interp : constr) : constr -> constr :=
         Compilers.pattern.base.reify base (reify_base_via_list base base_interp all_base_and_interp).
-      #[deprecated(since="8.15",note="Use Ltac2 reify_pattern_base_type_via_list instead.")]
+      #[warnings="-deprecated-tactic-since-8.15", deprecated(since="8.15",note="Use Ltac2 reify_pattern_base_type_via_list instead.")]
        Ltac reify_pattern_base_type_via_list base base_interp all_base_and_interp :=
         Compilers.pattern.base.reify base ltac:(reify_base_via_list base base_interp all_base_and_interp).
       Ltac2 reify_pattern_type_via_list (base : constr) (base_interp : constr) (all_base_and_interp : constr) : constr -> constr :=
         Compilers.type.reify (reify_pattern_base_type_via_list base base_interp all_base_and_interp) '(pattern.base.type $base).
-      #[deprecated(since="8.15",note="Use Ltac2 reify_pattern_type_via_list instead.")]
+      #[warnings="-deprecated-tactic-since-8.15", deprecated(since="8.15",note="Use Ltac2 reify_pattern_type_via_list instead.")]
        Ltac reify_pattern_type_via_list base base_interp all_base_and_interp :=
         Compilers.type.reify ltac:(reify_pattern_base_type_via_list base base_interp all_base_and_interp) constr:(pattern.base.type base).
 
@@ -592,10 +592,19 @@ Module Compilers.
         end.
 
       Ltac ident_type_of_interped_type_via_list base base_interp all_base_and_interp is_pattern :=
-        let reify_type := lazymatch is_pattern with
-                          | false => reify_type_via_list base base_interp all_base_and_interp
-                          | true => reify_pattern_type_via_list base base_interp all_base_and_interp
-                          end in
+        let reify_type ty :=
+          let f := ltac2:(base base_interp all_base_and_interp is_pattern ty
+                          |- let get name v := match Ltac1.to_constr v with Some v => v | None => Control.throw (Ltac1.Not_a_constr name v) end in
+                             let base := get "base" base in
+                             let base_interp := get "base_interp" base_interp in
+                             let all_base_and_interp := get "all_base_and_interp" all_base_and_interp in
+                             let ty := get "ty" ty in
+                             let r := lazy_match! get "is_pattern" is_pattern with
+                                      | false => reify_type_via_list base base_interp all_base_and_interp ty
+                                      | true => reify_pattern_type_via_list base base_interp all_base_and_interp ty
+                                      end in
+                             Control.refine (fun () => r)) in
+          constr:(ltac:(f base base_interp all_base_and_interp is_pattern ty)) in
         let base_type := lazymatch is_pattern with
                          | false => constr:(base.type base)
                          | true => constr:(pattern.base.type base)
@@ -1109,7 +1118,7 @@ Module Compilers.
 
       Ltac2 expr_reified_hint (base_type : constr) (ident : constr) (reify_base_type : constr -> constr) (reify_ident_opt : binder list -> constr -> constr option) :=
         lazy_match! goal with
-        | [ |- @expr.Reified_of _ ?ident' ?base_interp ?interp_ident ?t ?v ?e ]
+        | [ |- @expr.Reified_of _ ?ident' ?base_interp ?interp_ident ?_t ?_v ?_e ]
           => if Constr.equal_nounivs ident ident'
              then (cbv [expr.Reified_of];
                   expr._Reify_rhs base_type ident reify_base_type reify_ident_opt base_interp interp_ident ();
@@ -1212,7 +1221,7 @@ Module Compilers.
       Ltac2 rec get_head_with_eagerly_then_plug_reified_types (reify_base_type : constr -> constr) (lookup : constr -> constr option) (term : constr) : constr option :=
         let recr := get_head_with_eagerly_then_plug_reified_types reify_base_type lookup in
         lazy_match! term with
-        | ident.eagerly ?f => lookup term
+        | ident.eagerly ?_f => lookup term
         | ?f ?x
           => Option.bind
                (recr f)
@@ -1238,7 +1247,7 @@ Module Compilers.
       Ltac2 reify_ident_via_list_opt (base : constr) (base_interp : constr) (all_base_and_interp : constr) (all_ident_and_interp : constr) (ident_interp : constr) : binder list -> constr -> constr option :=
         let all_ident_and_interp := Std.eval_hnf all_ident_and_interp in
         let try_reify_base := reify_base_via_list_opt base base_interp all_base_and_interp in
-        let reify_base := reify_base_via_list base base_interp all_base_and_interp in
+        let _reify_base := reify_base_via_list base base_interp all_base_and_interp in
         let reify_base_type := reify_base_type_via_list base base_interp all_base_and_interp in
         let ident_Literal := let idc := '(@ident.literal) in
                              let found := match! all_ident_and_interp with
@@ -1252,7 +1261,7 @@ Module Compilers.
                              | Some ridc => ridc
                              | None => Control.throw (Reification_panic (fprintf "Missing reification for %t in %t" idc all_ident_and_interp))
                              end in
-        fun ctx_tys term
+        fun _ctx_tys term
         => Reify.debug_enter_reify "reify_ident_via_list_opt" term;
            Reify.debug_enter_reify_case "reify_ident_via_list_opt" "literal?" term;
            let as_lit := try_reify_literal try_reify_base ident_Literal term in
@@ -1301,7 +1310,7 @@ Module Compilers.
                 None
            end.
 
-      #[deprecated(since="8.15",note="Use Ltac2 reify_ident_via_list_opt instead.")]
+      #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 reify_ident_via_list_opt instead.")]
        Ltac reify_ident_via_list base base_interp all_base_and_interp all_ident_and_interp ident_interp term then_tac else_tac :=
         let f := ltac2:(base base_interp all_base_and_interp all_ident_and_interp ident_interp term
                         |- match reify_ident_via_list_opt (Ltac1.get_to_constr "base" base) (Ltac1.get_to_constr "base_interp" base_interp) (Ltac1.get_to_constr "all_base_and_interp" all_base_and_interp) (Ltac1.get_to_constr "all_ident_and_interp" all_ident_and_interp) (Ltac1.get_to_constr "ident_interp" ident_interp) [] (Ltac1.get_to_constr "term" term) with
@@ -1315,7 +1324,7 @@ Module Compilers.
 
       Ltac2 reify_package_of_package (pkg : constr) : constr :=
         '(GoalType.exprReifyInfo $pkg).
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
       Ltac reify_package_of_package pkg :=
         let f := ltac2:(pkg |- let v := reify_package_of_package (Ltac1.get_to_constr "pkg" pkg) in Control.refine (fun () => v)) in
         constr:(ltac:(f pkg)).
@@ -1329,7 +1338,7 @@ Module Compilers.
              ; Classes.base_interp := ?base_interp |}
           => lazy_match! exprReifyInfo with
              | {| GoalType.all_base_and_interp := ?all_base_and_interp
-                  ; GoalType.all_ident_and_interp := ?all_ident_and_interp |}
+                  ; GoalType.all_ident_and_interp := ?_all_ident_and_interp |}
                => tac base base_interp all_base_and_interp
              end
         end.
@@ -1351,22 +1360,22 @@ Module Compilers.
                => reify_ident_via_list_opt base base_interp all_base_and_interp all_ident_and_interp ident_interp
              end
         end.
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
        Ltac reify_base_via_reify_package reify_pkg ty :=
         let f := ltac2:(reify_pkg ty
                         |- Control.refine (fun () => reify_base_via_reify_package (Ltac1.get_to_constr "reify_pkg" reify_pkg) (Ltac1.get_to_constr "ty" ty))) in
         constr:(ltac:(f reify_pkg ty)).
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
        Ltac reify_base_type_via_reify_package reify_pkg ty :=
         let f := ltac2:(reify_pkg ty
                         |- Control.refine (fun () => reify_base_type_via_reify_package (Ltac1.get_to_constr "reify_pkg" reify_pkg) (Ltac1.get_to_constr "ty" ty))) in
         constr:(ltac:(f reify_pkg ty)).
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
        Ltac reify_type_via_reify_package reify_pkg ty :=
         let f := ltac2:(reify_pkg ty
                         |- Control.refine (fun () => reify_type_via_reify_package (Ltac1.get_to_constr "reify_pkg" reify_pkg) (Ltac1.get_to_constr "ty" ty))) in
         constr:(ltac:(f reify_pkg ty)).
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
        Ltac reify_ident_via_reify_package reify_pkg idc :=
         let f := ltac2:(reify_pkg idc
                         |- match reify_ident_via_reify_package_opt (Ltac1.get_to_constr "reify_pkg" reify_pkg) [] (Ltac1.get_to_constr "idc" idc) with
@@ -1383,7 +1392,7 @@ Module Compilers.
         let exprInfo := lazy_match! Std.eval_hnf pkgT with @GoalType.ExprReifyInfoT ?exprInfo => Std.eval_hnf exprInfo end in
         lazy_match! exprInfo with
         | {| Classes.base := ?base
-                             ; Classes.ident := ?ident |}
+                             ; Classes.ident := ?_ident |}
           => let base_type := '(base.type $base) in
              let reify_type := reify_type_via_reify_package reify_pkg in
              base_type_reified_hint base_type reify_type
@@ -1399,12 +1408,12 @@ Module Compilers.
              let reify_ident_opt := reify_ident_via_reify_package_opt reify_pkg in
              expr_reified_hint base_type ident reify_base_type reify_ident_opt
         end.
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
       Ltac base_type_reified_hint_via_reify_package reify_pkg :=
         let f := ltac2:(reify_pkg
                         |- base_type_reified_hint_via_reify_package (Ltac1.get_to_constr "reify_pkg" reify_pkg)) in
         f reify_pkg.
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
       Ltac expr_reified_hint_via_reify_package reify_pkg :=
         let f := ltac2:(reify_pkg
                         |- expr_reified_hint_via_reify_package (Ltac1.get_to_constr "reify_pkg" reify_pkg)) in
@@ -1687,19 +1696,19 @@ Module Compilers.
       Ltac2 base_type_reified_hint_via_reify_package := Tactics.base_type_reified_hint_via_reify_package.
       Ltac2 expr_reified_hint_via_reify_package := Tactics.expr_reified_hint_via_reify_package.
 
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-tactic-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
        Ltac reify_package_of_package := Tactics.reify_package_of_package.
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-tactic-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
       Ltac reify_base_via_reify_package := Tactics.reify_base_via_reify_package.
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-tactic-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
       Ltac reify_base_type_via_reify_package := Tactics.reify_base_type_via_reify_package.
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-tactic-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
       Ltac reify_type_via_reify_package := Tactics.reify_type_via_reify_package.
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-tactic-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
       Ltac reify_ident_via_reify_package := Tactics.reify_ident_via_reify_package.
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-tactic-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
       Ltac base_type_reified_hint_via_reify_package := Tactics.base_type_reified_hint_via_reify_package.
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-tactic-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
       Ltac expr_reified_hint_via_reify_package := Tactics.expr_reified_hint_via_reify_package.
 
       Ltac build_package base ident base_type_list_named var_like_idents all_ident_named_interped :=
@@ -1750,7 +1759,17 @@ Module Compilers.
         let __ := Tactics.debug1 ltac:(fun _ => idtac "Building all_ident_and_interp...") in
         let all_ident_and_interp := cache_build_all_ident_and_interp all_idents all_ident_named_interped in
         let __ := Tactics.debug1 ltac:(fun _ => idtac "Building buildEagerIdentAndInterpCorrect...") in
-        let reify_ident := reify_ident_via_list base base_interp all_base_and_interp all_ident_and_interp (@ident_interp) in
+        let reify_ident term then_tac else_tac :=
+          let f := ltac2:(base base_interp all_base_and_interp all_ident_and_interp ident_interp term
+                          |- let get name v := match Ltac1.to_constr v with Some v => v | None => Control.throw (Ltac1.Not_a_constr name v) end in
+                             match reify_ident_via_list_opt (get "base" base) (get "base_interp" base_interp) (get "all_base_and_interp" all_base_and_interp) (get "all_ident_and_interp" all_ident_and_interp) (get "ident_interp" ident_interp) [] (get "term" term) with
+                             | Some v => Control.refine (fun () => '(@Datatypes.Some _ $v))
+                             | None => Control.refine (fun () => '(@Datatypes.None unit))
+                             end) in
+          match constr:(ltac:(f base base_interp all_base_and_interp all_ident_and_interp (@ident_interp) term)) with
+          | Datatypes.Some ?v => then_tac v
+          | Datatypes.None => else_tac ()
+          end in
         let buildEagerIdentAndInterpCorrect := cache_build_buildEagerIdentAndInterpCorrect ident_interp baseHasNat baseHasNatCorrect reify_ident in
         let __ := Tactics.debug1 ltac:(fun _ => idtac "Building buildEagerIdent...") in
         let buildEagerIdent := cache_build_buildEagerIdent ident baseHasNat buildEagerIdentAndInterpCorrect in

@@ -45,14 +45,14 @@ Ltac solve_hprop_transparent := solve_hprop_transparent_with fail.
 
 Local Hint Extern 0 => solve [ solve_hprop_transparent ] : typeclass_instances.
 
-Global Instance ishprop_unit : IsHProp unit. exact _. Defined.
-Global Instance ishprop_True : IsHProp True. exact _. Defined.
-Global Instance ishprop_Empty_set : IsHProp Empty_set. exact _. Defined.
-Global Instance ishprop_False : IsHProp False. exact _. Defined.
-Global Instance ishprop_prod {A B} `{IsHProp A, IsHProp B} : IsHProp (A * B). exact _. Defined.
-Global Instance ishprop_and {A B : Prop} `{IsHProp A, IsHProp B} : IsHProp (A /\ B). exact _. Defined.
-Global Instance ishprop_sigT {A P} `{IsHProp A, forall a : A, IsHProp (P a)} : IsHProp (@sigT A P). exact _. Defined.
-Global Instance ishprop_sig {A} {P : A -> Prop} `{IsHProp A, forall a : A, IsHProp (P a)} : IsHProp (@sig A P). exact _. Defined.
+Global Instance ishprop_unit : IsHProp unit. Proof. exact _. Defined.
+Global Instance ishprop_True : IsHProp True. Proof. exact _. Defined.
+Global Instance ishprop_Empty_set : IsHProp Empty_set. Proof. exact _. Defined.
+Global Instance ishprop_False : IsHProp False. Proof. exact _. Defined.
+Global Instance ishprop_prod {A B} `{IsHProp A, IsHProp B} : IsHProp (A * B). Proof. exact _. Defined.
+Global Instance ishprop_and {A B : Prop} `{IsHProp A, IsHProp B} : IsHProp (A /\ B). Proof. exact _. Defined.
+Global Instance ishprop_sigT {A P} `{IsHProp A, forall a : A, IsHProp (P a)} : IsHProp (@sigT A P). Proof. exact _. Defined.
+Global Instance ishprop_sig {A} {P : A -> Prop} `{IsHProp A, forall a : A, IsHProp (P a)} : IsHProp (@sig A P). Proof. exact _. Defined.
 
 
 (** Tactics to eliminate proofs of type [x = x :> T] when [T] is an hProp. *)

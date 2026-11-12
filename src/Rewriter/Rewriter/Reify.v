@@ -337,7 +337,7 @@ Module Compilers.
                                    end in
               match t_base_p_evm' with
               | Some t_base_p_evm'
-                => let (t, base, p, evm') := t_base_p_evm' in
+                => let (t, base, p, _evm') := t_base_p_evm' in
                    let pat := debug_Constr_check (fun () => Constr.Unsafe.replace_by_pattern [t] [mkApp '@pattern.base.type.var [base; p] ] pat) in
                    adjust_pattern_type_variables' pat
               | None => pat
@@ -609,7 +609,7 @@ Module Compilers.
                         => match! term with
                            | context[?v]
                              => lazy_match! v with
-                                | @type.try_transport ?base_type ?try_make_transport_base_type_cps ?p ?t ?t
+                                | @type.try_transport ?_base_type ?_try_make_transport_base_type_cps ?p ?t ?t
                                   => Some (v, p, t)
                                 end
                            | _ => None
@@ -672,13 +672,13 @@ Module Compilers.
                                      && is_good y
                                      && (Constr.equal_nounivs beq' beq
                                          || match! beq' with
-                                            | @base.interp_beq ?base ?base_interp ?base_interp_beq ?t
+                                            | @base.interp_beq ?_base ?_base_interp ?_base_interp_beq ?_t
                                               => true
-                                            | ?base_interp_beq' ?t
+                                            | ?base_interp_beq' ?_t
                                               => if Constr.equal_nounivs base_interp_beq' base_interp_beq
                                                  then true
                                                  else Control.zero Match_failure
-                                            | ?base_interp_beq' ?t1 ?t2
+                                            | ?base_interp_beq' ?_t1 ?_t2
                                               => if Constr.equal_nounivs base_interp_beq' base_interp_beq
                                                  then true
                                                  else Control.zero Match_failure
@@ -806,9 +806,9 @@ Module Compilers.
               | context sc[ident.gets_inlined _ ?x]
                 => match Constr.Unsafe.kind_nocast x with
                    | Constr.Unsafe.Var x
-                     => match List.find_opt (fun (n, ty, rv) => Ident.equal n x) value_ctx with
+                     => match List.find_opt (fun (n, _ty, _rv) => Ident.equal n x) value_ctx with
                         | Some v
-                          => let (_x, ty, p) := v in
+                          => let (_x, _ty, p) := v in
                              let rep := debug_Constr_check (fun () => mkApp lookup_gets_inlined [p]) in
                              let side_conditions := Pattern.instantiate sc rep in
                              adjust_side_conditions_for_gets_inlined' value_ctx side_conditions lookup_gets_inlined
@@ -858,7 +858,7 @@ Module Compilers.
                             Control.refine (fun () => rf)))
               | _
                 => lazy_match! term with
-                   | (@eq ?t ?a ?b, ?side_conditions)
+                   | (@eq ?_t ?a ?b, ?side_conditions)
                      => let base_interp_head := head_reference base_interp in
                         let var_pos := '(fun _ : type $base_type => positive) in
                         let cexpr_to_pattern_and_replacement_unfolded_split := debug_Constr_check (fun () => mkApp '@expr_to_pattern_and_replacement_unfolded_split [base; try_make_transport_base_cps; ident; var; pident; pident_arg_types; pident_type_of_list_arg_types_beq; pident_of_typed_ident; pident_arg_types_of_typed_ident; mkApp reflect_ident_iota [var]; gets_inlined; should_do_again; type_ctx]) in
@@ -950,11 +950,11 @@ Module Compilers.
           base_type_interp
           avoid
           lem
-          (fun avoid ty_ctx cur_i lem
+          (fun avoid ty_ctx _cur_i lem
            => let lem := equation_to_parts avoid lem in
               let res := reify_to_pattern_and_replacement_in_context base reify_base base_interp base_interp_beq try_make_transport_base_cps ident reify_ident_opt pident pident_arg_types pident_type_of_list_arg_types_beq pident_of_typed_ident pident_arg_types_of_typed_ident reflect_ident_iota avoid ty_ctx var gets_inlined should_do_again '(1%positive) lem [] in
               res).
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
       Ltac reify base reify_base base_interp base_interp_beq try_make_transport_base_cps ident reify_ident pident pident_arg_types pident_type_of_list_arg_types_beq pident_of_typed_ident pident_arg_types_of_typed_ident reflect_ident_iota var gets_inlined should_do_again lem :=
         let f := ltac2:(base reify_base base_interp base_interp_beq try_make_transport_base_cps ident reify_ident pident pident_arg_types pident_type_of_list_arg_types_beq pident_of_typed_ident pident_arg_types_of_typed_ident reflect_ident_iota var gets_inlined should_do_again lem
                         |- let base := Ltac1.get_to_constr "base" base in
@@ -988,7 +988,7 @@ Module Compilers.
               let res := reify base reify_base base_interp base_interp_beq try_make_transport_base_cps ident reify_ident_opt pident pident_arg_types pident_type_of_list_arg_types_beq pident_of_typed_ident pident_arg_types_of_typed_ident reflect_ident_iota avoid var (debug_Constr_check (fun () => mkApp gets_inlined [var])) should_do_again lem in
               Control.refine (fun () => res)).
 
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
        Ltac Reify base reify_base base_interp base_interp_beq try_make_transport_base_cps ident reify_ident pident pident_arg_types pident_type_of_list_arg_types_beq pident_of_typed_ident pident_arg_types_of_typed_ident reflect_ident_iota gets_inlined should_do_again lem :=
         let f := ltac2:(base reify_base base_interp base_interp_beq try_make_transport_base_cps ident reify_ident pident pident_arg_types pident_type_of_list_arg_types_beq pident_of_typed_ident pident_arg_types_of_typed_ident reflect_ident_iota gets_inlined should_do_again lem
                         |- let base := Ltac1.get_to_constr "base" base in
@@ -1030,7 +1030,7 @@ Module Compilers.
                   aux lems
              end in
         aux lems.
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
       Ltac reify_list base reify_base base_interp base_interp_beq try_make_transport_base_cps ident reify_ident pident pident_arg_types pident_type_of_list_arg_types_beq pident_of_typed_ident pident_arg_types_of_typed_ident reflect_ident_iota var gets_inlined lems :=
         let f := ltac2:(base reify_base base_interp base_interp_beq try_make_transport_base_cps ident reify_ident pident pident_arg_types pident_type_of_list_arg_types_beq pident_of_typed_ident pident_arg_types_of_typed_ident reflect_ident_iota var gets_inlined lems
                         |- let base := Ltac1.get_to_constr "base" base in
@@ -1062,7 +1062,7 @@ Module Compilers.
               let res := reify_list base reify_base base_interp base_interp_beq try_make_transport_base_cps ident reify_ident_opt pident pident_arg_types pident_type_of_list_arg_types_beq pident_of_typed_ident pident_arg_types_of_typed_ident reflect_ident_iota var (debug_Constr_check (fun () => mkApp gets_inlined [var])) lems in
               Control.refine (fun () => res)).
 
-      #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+      #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
        Ltac Reify_list base reify_base base_interp base_interp_beq try_make_transport_base_cps ident reify_ident pident pident_arg_types pident_type_of_list_arg_types_beq pident_of_typed_ident pident_arg_types_of_typed_ident reflect_ident_iota gets_inlined lems :=
         let f := ltac2:(base reify_base base_interp base_interp_beq try_make_transport_base_cps ident reify_ident pident pident_arg_types pident_type_of_list_arg_types_beq pident_of_typed_ident pident_arg_types_of_typed_ident reflect_ident_iota gets_inlined lems
                         |- let base := Ltac1.get_to_constr "base" base in
@@ -1465,7 +1465,8 @@ Module Compilers.
       (* Note that this one doesn't need to be deprecated, because it doesn't incur much overhead *)
       Ltac Reify reify_package exprInfo exprExtraInfo pkg ident_is_var_like include_interp specs :=
         let f := ltac2:(reify_package exprInfo exprExtraInfo pkg ident_is_var_like include_interp specs
-                        |- Control.refine (fun () => _Reify (Ltac1.get_to_constr "reify_package" reify_package) (Ltac1.get_to_constr "exprInfo" exprInfo) (Ltac1.get_to_constr "exprExtraInfo" exprExtraInfo) (Ltac1.get_to_constr "pkg" pkg) (Ltac1.get_to_constr "ident_is_var_like" ident_is_var_like) (Ltac1.get_to_constr "include_interp" include_interp) (Ltac1.get_to_constr "specs" specs))) in
+                        |- let get name v := match Ltac1.to_constr v with Some v => v | None => Control.throw (Ltac1.Not_a_constr name v) end in
+                           Control.refine (fun () => _Reify (get "reify_package" reify_package) (get "exprInfo" exprInfo) (get "exprExtraInfo" exprExtraInfo) (get "pkg" pkg) (get "ident_is_var_like" ident_is_var_like) (get "include_interp" include_interp) (get "specs" specs))) in
         constr:(ltac:(f reify_package exprInfo exprExtraInfo pkg ident_is_var_like include_interp specs)).
 
       Ltac make_rewrite_head1 base_interp try_make_transport_base_cps base_beq pident_unify_unknown invert_bind_args_unknown rewrite_head0 pr2_rewrite_rules :=

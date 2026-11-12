@@ -44,7 +44,7 @@ Require Import Rewriter.Util.Bool.
 Require Import Rewriter.Util.NatUtil.
 Require Rewriter.Util.InductiveHList.
 Require Rewriter.Util.PrimitiveHList.
-Import Coq.Lists.List ListNotations. Local Open Scope list_scope.
+Import Stdlib.Lists.List ListNotations. Local Open Scope list_scope.
 Local Open Scope Z_scope.
 
 Import EqNotations.
@@ -273,7 +273,7 @@ Module Compilers.
             apply PositiveSetFacts.elements_Proper_Equal in Hps.
             intro y.
             apply (f_equal (@List.rev _)) in Hps.
-            revert dependent evm; revert dependent evm'.
+            generalize dependent evm; generalize dependent evm'.
             generalize dependent (List.rev (PositiveSet.elements ps)); intro ls.
             generalize dependent (List.rev (PositiveSet.elements ps')); intro ls'.
             clear ps ps'; intro; subst ls'.
@@ -658,7 +658,7 @@ Module Compilers.
                     by apply PositiveMap.gss;
                        generalize dependent (PositiveMap.add x v evm); clear evm
                 end.
-                revert dependent evm.
+                generalize dependent evm.
                 induction xs as [|x' xs IHxs]; cbn [pattern.type.app_forall_vars_gen fold_right] in *.
                 { intros; eliminate_hprop_eq; reflexivity. }
                 { repeat first [ progress subst
@@ -799,7 +799,7 @@ Module Compilers.
                 (Hwf : @wf_value' with_lets G1 t e1 e2)
             : @wf_value' with_lets G2 t e1 e2.
           Proof using Type.
-            revert Hwf; revert dependent with_lets; revert dependent G2; revert dependent G1; induction t;
+            revert Hwf; generalize dependent with_lets; generalize dependent G2; generalize dependent G1; induction t;
               repeat first [ progress cbn in *
                            | progress intros
                            | solve [ eauto ]
@@ -828,7 +828,7 @@ Module Compilers.
             : wf_value_with_lets G (splice_under_lets_with_value x1 e1) (splice_under_lets_with_value x2 e2).
           Proof using Type.
             cbv [wf_value_with_lets] in *.
-            revert dependent G; induction t as [t|s IHs d IHd]; cbn [splice_under_lets_with_value wf_value']; intros.
+            generalize dependent G; induction t as [t|s IHs d IHd]; cbn [splice_under_lets_with_value wf_value']; intros.
             { eapply UnderLets.wf_splice; eauto. }
             { intros; subst; apply IHd.
               eapply UnderLets.wf_Proper_list_impl; [ | | solve [ eauto ] ]; wf_t.
@@ -1780,7 +1780,7 @@ Module Compilers.
                 (Hwf : expr.wf G e1 e2)
             : expr.wf G' (@reify_expr var1 t e1) (@reify_expr var2 t e2).
           Proof using Type.
-            cbv [wf_value] in *; revert dependent G'; induction Hwf; intros; cbn [reify_expr];
+            cbv [wf_value] in *; generalize dependent G'; induction Hwf; intros; cbn [reify_expr];
               first [ constructor | apply wf_reify ]; eauto; intros.
             all: match goal with H : _ |- _ => apply H end.
             all: repeat first [ progress cbn [In eq_rect] in *
@@ -1816,7 +1816,7 @@ Module Compilers.
                 (Hwf : @wf_rawexpr G1 t re1 e1 re2 e2)
             : @wf_rawexpr G2 t re1 e1 re2 e2.
           Proof using Type.
-            revert dependent G2; induction Hwf; intros; constructor; eauto.
+            generalize dependent G2; induction Hwf; intros; constructor; eauto.
             { eapply expr.wf_Proper_list; eauto. }
             { eapply wf_value'_Proper_list; eauto. }
           Qed.
@@ -2275,7 +2275,7 @@ Module Compilers.
             : Proper (Basics.impl ==> Basics.impl) (rewrite_rules_goodT_curried_cps_folded rews1 rews2 H).
           Proof using Type.
             cbv [impl]; intros P Q H'.
-            revert dependent rews2; induction rews1, rews2; cbn; auto.
+            generalize dependent rews2; induction rews1, rews2; cbn; auto.
           Qed.
           Lemma rewrite_rules_goodT_curried_cps_Proper_impl rews1 rews2 H
             : Proper (Basics.impl ==> Basics.impl) (rewrite_rules_goodT_curried_cps rews1 rews2 H).
@@ -3740,7 +3740,7 @@ Module Compilers.
             pose proof (fun a b => value_interp_related_Proper_eqv_flip_impl ident_interp (t:=type.arrow a b) (with_lets:=false)).
             pose proof (fun a b => eqv_iff_value_interp_related ident_interp (with_lets:=false) (type.arrow a b)).
             pose proof (eqv_iff_value_interp_related ident_interp (with_lets:=false)).
-            revert dependent v; induction e; cbn [reflect_expr_beta_iota]; intros.
+            generalize dependent v; induction e; cbn [reflect_expr_beta_iota]; intros.
             all: repeat
                    repeat
                    first [ assumption

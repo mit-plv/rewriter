@@ -6,7 +6,7 @@ Ltac2 rec for_all2_aux (on_length_mismatch : 'a list -> 'b list -> bool) f xs ys
   match xs with
   | [] => match ys with
           | [] => true
-          | y :: ys' => on_length_mismatch xs ys
+          | _y :: _ys' => on_length_mismatch xs ys
           end
   | x :: xs'
     => match ys with

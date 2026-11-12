@@ -94,7 +94,7 @@ Module Compilers.
       match goal with
       | [ |- ?G ] => change (mark G)
       end;
-      revert dependent e;
+      generalize dependent e;
       lazymatch goal with
       | [ |- forall e' : ?P ?t, @?Q e' ]
         => refine (@preinvert_one_type _ P t Q _)
@@ -1041,7 +1041,7 @@ Module Compilers.
                                        H : reflect_smart_Literal _ = Some _ |- _ ]
                                 => apply IH in H
                               | [ H : OptionList.Option.List.lift (List.map reflect_smart_Literal ?l) = Some ?v |- _ ]
-                                => cbv [OptionList.Option.List.lift] in H; revert dependent v; induction l; intro v; destruct v; intros
+                                => cbv [OptionList.Option.List.lift] in H; generalize dependent v; induction l; intro v; destruct v; intros
                               | [ H : context[match ?x with Some _ => _ | _ => _ end] |- _ ] => destruct x eqn:?
                               | [ H : cons _ _ = cons _ _ |- _ ] => inversion H; clear H
                               | [ H : forall x, Some _ = Some x -> _ |- _ ] => specialize (H _ eq_refl)

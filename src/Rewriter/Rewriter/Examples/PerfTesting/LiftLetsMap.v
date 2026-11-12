@@ -13,6 +13,7 @@ Require Import Rewriter.Util.plugins.RewriterBuild.
 Require Export Rewriter.Rewriter.Examples.PerfTesting.Settings.
 Import ListNotations.
 Local Open Scope list_scope. Local Open Scope Z_scope.
+Local Set Warnings "-native-compiler-disabled".
 
 Definition map_double (ls : list Z) :=
   list_rect

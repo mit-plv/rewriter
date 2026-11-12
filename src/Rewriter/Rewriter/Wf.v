@@ -27,7 +27,7 @@ Require Import Rewriter.Util.CPSNotations.
 Require Import Rewriter.Util.HProp.
 Require Import Rewriter.Util.Decidable.
 Require Import Rewriter.Util.Bool.Reflect.
-Import Coq.Lists.List ListNotations. Local Open Scope list_scope.
+Import Stdlib.Lists.List ListNotations. Local Open Scope list_scope.
 Local Open Scope Z_scope.
 
 Import EqNotations.
@@ -794,7 +794,7 @@ Module Compilers.
                 repeat first [ progress do_eq_type_of_rawexpr_of_wf
                              | handle_lists_of_rewrite_rules ];
                 clear_lists_of_rewrite_rules
-              | revert dependent rew2; induction rew1, rew2; cbn [List.length fold_right List.combine List.In]; intros;
+              | generalize dependent rew2; induction rew1, rew2; cbn [List.length fold_right List.combine List.In]; intros;
                 repeat first [ progress split_and'
                              | congruence
                              | progress do_eq_type_of_rawexpr_of_wf ] ];
@@ -862,7 +862,7 @@ Module Compilers.
                   (@assemble_identifier_rewriters' var1 rew1 do_again1 t re1 K1)
                   (@assemble_identifier_rewriters' var2 rew2 do_again2 t re2 K2).
             Proof using invert_bind_args_unknown_correct pident_unify_unknown_correct raw_pident_to_typed_invert_bind_args try_make_transport_base_cps_correct wf_do_again Hrew.
-              revert dependent G; revert dependent re1; revert dependent re2; induction t as [t|s IHs d IHd];
+              generalize dependent G; generalize dependent re1; generalize dependent re2; induction t as [t|s IHs d IHd];
                 intros; cbn [assemble_identifier_rewriters'].
               { rewrite HK1, HK2; apply wf_eval_rewrite_rules; try assumption.
                 intros; destruct_head'_ex; destruct_head'_and; eauto. }
@@ -957,7 +957,7 @@ Module Compilers.
                   (HG : forall t v1 v2, List.In (existT _ t (v1, v2)) G -> wf_value G' v1 v2)
               : wf_value_with_lets G' (@rewrite_bottomup1 t e1) (@rewrite_bottomup2 t e2).
             Proof using wf_rewrite_head try_make_transport_base_cps_correct buildInvertIdentCorrect.
-              revert dependent G'; induction Hwf; intros; cbn [rewrite_bottomup].
+              generalize dependent G'; induction Hwf; intros; cbn [rewrite_bottomup].
               all: t.
             Qed.
           End with_rewrite_head.

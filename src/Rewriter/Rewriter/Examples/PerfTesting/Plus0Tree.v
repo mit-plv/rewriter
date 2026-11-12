@@ -11,6 +11,7 @@ Require Import Rewriter.Util.plugins.RewriterBuild.
 Require Rewriter.Rewriter.Examples.PerfTesting.Sample.
 Require Export Rewriter.Rewriter.Examples.PerfTesting.Settings.
 Local Open Scope Z_scope.
+Local Set Warnings "-native-compiler-disabled".
 
 Definition iter_plus_acc (m : nat) (acc v : Z) :=
   @nat_rect
@@ -102,7 +103,7 @@ Module Import instances.
   Import QArith Qround Qabs Qminmax.
   Import Sample.
   Local Open Scope Z_scope.
-  Local Set Warnings Append "-ambiguous-paths".
+  Local Set Warnings "-ambiguous-paths".
   Local Coercion N.of_nat : nat >-> N.
   Local Coercion N.to_nat : N >-> nat.
   Local Coercion Z.of_N : N >-> Z.

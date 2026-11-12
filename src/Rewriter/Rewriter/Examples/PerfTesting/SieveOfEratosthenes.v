@@ -13,6 +13,7 @@ Require Rewriter.Rewriter.Examples.PerfTesting.Sample.
 Require Import Rewriter.Util.plugins.RewriterBuild.
 Require Export Rewriter.Rewriter.Examples.PerfTesting.Settings.
 Import ListNotations.
+Local Set Warnings "-native-compiler-disabled".
 Local Open Scope list_scope. Local Open Scope Z_scope.
 
 Definition sieve' (fuel : nat) (max : Z)

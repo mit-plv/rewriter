@@ -13,6 +13,7 @@ Require Rewriter.Rewriter.Examples.PerfTesting.Sample.
 Require Export Rewriter.Util.LetIn Rewriter.Rewriter.Examples.PerfTesting.ListRectInstances.
 Import ListNotations.
 Local Open Scope list_scope. Local Open Scope Z_scope.
+Local Set Warnings "-native-compiler-disabled".
 
 Definition make_lets_def (n : nat) (v : Z) (acc : Z) :=
   @nat_rect

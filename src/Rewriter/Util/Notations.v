@@ -2,6 +2,9 @@
 Require Export Rewriter.Util.FixCoqMistakes.
 Require Export Rewriter.Util.GlobalSettings.
 
+(* Custom notations intentionally share prefixes across scopes (e.g. +/* and slet) *)
+Global Set Warnings "-notation-incompatible-prefix".
+
 (** Putting them all together in one file prevents conflicts.  Coq's
     parser (camlpX) is really bad at conflicting notation levels and
     is sometimes really bad at backtracking, too.  Not having level
@@ -31,9 +34,13 @@ Reserved Infix "=ₙ?" (at level 70, no associativity).
 Reserved Infix "=ℤ?" (at level 70, no associativity).
 Reserved Infix "=ᶻ?" (at level 70, no associativity).
 Reserved Infix "=ⁿ?" (at level 70, no associativity).
+#[warnings="-postfix-notation-not-level-1"]
 Reserved Notation "f ?" (at level 11, format "f ?", left associativity).
+#[warnings="-postfix-notation-not-level-1"]
 Reserved Notation "f [ ? ]" (at level 9, format "f [ ? ]").
+#[warnings="-postfix-notation-not-level-1"]
 Reserved Notation "f +" (at level 50, format "f +").
+#[warnings="-postfix-notation-not-level-1"]
 Reserved Notation "f *" (at level 40, format "f *").
 (* to match with ssreflect *)
 Reserved Notation "x \in A"
@@ -54,7 +61,9 @@ Reserved Notation "x ^' y" (at level 30, right associativity).
 Reserved Infix ".+" (at level 50).
 Reserved Infix ".*" (at level 50).
 Reserved Notation "' x" (at level 20, no associativity, format "' x").
+#[warnings="-postfix-notation-not-level-1"]
 Reserved Notation "x ^ 2" (at level 30, format "x ^ 2").
+#[warnings="-postfix-notation-not-level-1"]
 Reserved Notation "x ^ 3" (at level 30, format "x ^ 3").
 Reserved Notation "2 ^ e" (at level 30, format "2 ^ e", only printing).
 Reserved Infix "mod" (at level 40, no associativity).
@@ -108,11 +117,17 @@ Reserved Infix "|||" (at level 50, left associativity).
 Reserved Notation "A ||->{ f } B" (at level 50, left associativity). (* would be nice to make these Reserved Infix, but but it doesn't work; cf COQBUG(https://github.com/coq/coq/issues/11402) *)
 Reserved Notation "A |||->{ f } B" (at level 50, left associativity). (* would be nice to make these Reserved Infix, but but it doesn't work; cf COQBUG(https://github.com/coq/coq/issues/11402) *)
 (* Put these at level 71 so they don't conflict with the infix notations at level 70 *)
+#[warnings="-closed-notation-not-level-0"]
 Reserved Notation "<" (at level 71).
+#[warnings="-closed-notation-not-level-0"]
 Reserved Notation ">" (at level 71).
+#[warnings="-closed-notation-not-level-0"]
 Reserved Notation "<=" (at level 71).
+#[warnings="-closed-notation-not-level-0"]
 Reserved Notation ">=" (at level 71).
+#[warnings="-closed-notation-not-level-0"]
 Reserved Notation "≤" (at level 71).
+#[warnings="-closed-notation-not-level-0"]
 Reserved Notation "≥" (at level 71).
 Reserved Notation "a !== b" (at level 70, no associativity).
 Reserved Notation "a ≢ b" (at level 70, no associativity).
@@ -127,8 +142,11 @@ Reserved Notation "A ';;L' B" (at level 70, right associativity, format "'[v' A 
 Reserved Notation "A ';;R' B" (at level 70, right associativity, format "'[v' A ';;R' '/' B ']'").
 Reserved Notation "A ;;->{ f } B" (at level 70, right associativity, format "'[v' A ;;->{ f } '/' B ']'").
 Reserved Notation "A ;;; B" (at level 70, right associativity, format "'[v' A ;;; '/' B ']'").
+#[warnings="-postfix-notation-not-level-1"]
 Reserved Notation "u [ i ]" (at level 30).
+#[warnings="-postfix-notation-not-level-1"]
 Reserved Notation "v [[ i ]]" (at level 30).
+#[warnings="-postfix-notation-not-level-1"]
 Reserved Notation "u {{ i }}" (at level 30).
 Reserved Notation "a # b" (at level 55, no associativity). (* match with theories/QArith/QArith_base.v *)
 Reserved Notation "'olet' x .. y <- X ; Y"
@@ -163,6 +181,7 @@ Notation "'subst_let' x := y 'in' z" := (match y return _ with x => z end) (only
 
 Reserved Notation "'λ' x .. y , t" (at level 200, x binder, y binder, right associativity, format "'λ'  x .. y , '//' t").
 Reserved Notation "'λn'  x .. y , t" (at level 200, right associativity).
+#[warnings="-postfix-notation-not-level-1"]
 Reserved Notation "x ::> ( max_bitwidth = v )"
          (at level 70, no associativity, format "x  ::>  ( max_bitwidth  =  v )").
 Reserved Notation "r[ l ~> u ]" (l at level 69, format "r[ l  ~>  u ]").
@@ -171,18 +190,23 @@ Reserved Notation "m[ l ~> u ]" (l at level 69, format "m[ l  ~>  u ]").
 Reserved Notation "kv[ l ~> u ]" (l at level 69, format "kv[ l  ~>  u ]").
 Reserved Notation "t[ l ~> u ]" (l at level 69, format "t[ l  ~>  u ]").
 Reserved Notation "l[ l' ~> u ]" (l' at level 69, format "l[ l'  ~>  u ]").
+#[warnings="-closed-notation-not-level-0"]
 Reserved Notation "'for' i (:= i0 ; += step ; < finish ) 'updating' ( state := initial ) {{ body }}"
          (at level 70, format "'[v  ' 'for'  i  (:=  i0 ;  +=  step ;  <  finish )  'updating'  ( state  :=  initial )  {{ '//' body ']' '//' }}").
+#[warnings="-closed-notation-not-level-0"]
 Reserved Notation "'for' ( 'int' i = i0 ; step_expr ; finish_expr ) 'updating' ( state1 .. staten = initial ) {{ body }}"
          (at level 70, i at level 10, state1 binder, staten binder, format "'[v  ' 'for'  ( 'int'  i  =  i0 ;  step_expr ;  finish_expr )  'updating'  ( state1 .. staten  =  initial )  {{ '//' body ']' '//' }}").
 Reserved Notation "x += y" (at level 70, no associativity).
 Reserved Notation "x -= y" (at level 70, no associativity).
+#[warnings="-postfix-notation-not-level-1"]
 Reserved Notation "x ++" (at level 60, format "x ++").
+#[warnings="-postfix-notation-not-level-1"]
 Reserved Notation "x --" (at level 60, format "x --").
 Reserved Notation "++ x" (at level 60, format "++ x").
 Reserved Notation "-- x" (at level 60, format "-- x").
 Reserved Notation "~> R" (at level 70).
 Reserved Notation "A ~> R" (at level 99).
+#[warnings="-postfix-notation-not-level-1"]
 Reserved Notation "A --->" (left associativity, at level 65).
 Reserved Notation "'return' x" (at level 70, format "'return'  x").
 Reserved Notation "f x" (only printing, at level 10, left associativity).

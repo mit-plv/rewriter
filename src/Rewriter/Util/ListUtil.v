@@ -133,16 +133,16 @@ Create HintDb push_update_nth discriminated.
 Create HintDb znonzero discriminated.
 
 #[global] Hint Rewrite
-  @app_length
-  @rev_length
-  @map_length
-  @seq_length
-  @fold_left_length
-  @split_length_l
-  @split_length_r
-  @firstn_length
-  @combine_length
-  @prod_length
+  @length_app
+  @length_rev
+  @length_map
+  @length_seq
+  @fold_left_S_0
+  @length_fst_split
+  @length_snd_split
+  @length_firstn
+  @length_combine
+  @length_prod
   : distr_length.
 
 Global Hint Extern 1 => progress autorewrite with distr_length in * : distr_length.
@@ -641,6 +641,7 @@ Lemma nth_error_seq : forall i start len,
   if lt_dec i len
   then Some (start + i)
   else None.
+Proof.
   induction i as [|? IHi]; destruct len; nth_tac'; erewrite IHi; nth_tac'.
 Qed.
 
@@ -868,7 +869,7 @@ Proof.
   rewrite splice_nth_equiv_update_nth; break_match; auto; lia.
 Qed.
 
-Definition IMPOSSIBLE {T} : list T. exact nil. Qed.
+Definition IMPOSSIBLE {T} : list T. Proof. exact nil. Qed.
 
 Ltac remove_nth_error :=
   repeat match goal with
@@ -969,7 +970,7 @@ Proof.
   nth_tac;
     [ repeat rewrite_rev_combine_update_nth; apply f_equal2
     | assert (nth_error (combine xs ys) n = None)
-      by (apply nth_error_None; rewrite combine_length; lia * ) ];
+      by (apply nth_error_None; rewrite length_combine; lia * ) ];
     autorewrite with simpl_update_nth; reflexivity.
 Qed.
 
@@ -1178,6 +1179,7 @@ Qed.
 #[global] Hint Rewrite @skipn_length : distr_length.
 
 Lemma length_cons : forall {T} (x:T) xs, length (x::xs) = S (length xs).
+Proof.
   reflexivity.
 Qed.
 
@@ -2237,19 +2239,19 @@ Lemma map_snd_partition A B (f : B -> bool) (g : A -> B) xs
 Proof. rewrite partition_map; reflexivity. Qed.
 Lemma partition_In A (f:A -> bool) xs : forall x, @In A x xs <-> @In A x (if f x then fst (partition f xs) else snd (partition f xs)).
 Proof.
-  intro x; destruct (f x) eqn:?; split; intros; repeat apply conj; revert dependent x;
+  intro x; destruct (f x) eqn:?; split; intros; repeat apply conj; generalize dependent x;
     (induction xs as [|x' xs IHxs]; cbn; [ | destruct (f x') eqn:?, (partition f xs) ]; cbn in *; subst; intuition (subst; auto));
     congruence.
 Qed.
 Lemma fst_partition_In A f xs : forall x, @In A x (fst (partition f xs)) <-> f x = true /\ @In A x xs.
 Proof.
-  intro x; split; intros; repeat apply conj; revert dependent x;
+  intro x; split; intros; repeat apply conj; generalize dependent x;
     (induction xs as [|x' xs IHxs]; cbn; [ | destruct (f x') eqn:?, (partition f xs) ]; cbn in *; subst; intuition (subst; auto));
     congruence.
 Qed.
 Lemma snd_partition_In A f xs : forall x, @In A x (snd (partition f xs)) <-> f x = false /\ @In A x xs.
 Proof.
-  intro x; split; intros; repeat apply conj; revert dependent x;
+  intro x; split; intros; repeat apply conj; generalize dependent x;
     (induction xs as [|x' xs IHxs]; cbn; [ | destruct (f x') eqn:?, (partition f xs) ]; cbn in *; subst; intuition (subst; auto));
     congruence.
 Qed.
@@ -2374,7 +2376,7 @@ Proof. induction n; cbn; congruence. Qed.
 Lemma combine_rev_rev_samelength {A B} ls1 ls2 : length ls1 = length ls2 -> @combine A B (rev ls1) (rev ls2) = rev (combine ls1 ls2).
 Proof.
   revert ls2; induction ls1 as [|? ? IHls1], ls2; cbn in *; try congruence; intros.
-  rewrite combine_app_samelength, IHls1 by (rewrite ?rev_length; congruence); cbn [combine].
+  rewrite combine_app_samelength, IHls1 by (rewrite ?length_rev; congruence); cbn [combine].
   reflexivity.
 Qed.
 
@@ -2383,12 +2385,12 @@ Lemma map_nth_default_seq {A} (d:A) n ls
 Proof.
   intro; subst.
   rewrite <- (List.rev_involutive ls); generalize (List.rev ls); clear ls; intro ls.
-  rewrite List.rev_length.
+  rewrite List.length_rev.
   induction ls; cbn [length List.rev]; [ reflexivity | ].
   rewrite seq_snoc, List.map_app.
-  apply f_equal2; [ | cbn; rewrite nth_default_app, List.rev_length, Nat.sub_diag ];
+  apply f_equal2; [ | cbn; rewrite nth_default_app, List.length_rev, Nat.sub_diag ];
     [ etransitivity; [ | eassumption ]; apply List.map_ext_in; intro; rewrite Lists.List.in_seq;
-      rewrite nth_default_app, List.rev_length; intros
+      rewrite nth_default_app, List.length_rev; intros
     | ].
   all: edestruct lt_dec; try (exfalso; lia).
   all: reflexivity.
@@ -2403,9 +2405,9 @@ Qed.
 
 Lemma nth_error_rev A n ls : List.nth_error (@List.rev A ls) n = if lt_dec n (length ls) then List.nth_error ls (length ls - S n) else None.
 Proof.
-  destruct lt_dec; [ | rewrite nth_error_length_error; rewrite ?List.rev_length; try reflexivity; lia ].
-  revert dependent n; induction ls as [|x xs IHxs]; cbn [length List.rev]; try reflexivity; intros; try lia.
-  { rewrite ListUtil.nth_error_app, List.rev_length, Nat.sub_succ.
+  destruct lt_dec; [ | rewrite nth_error_length_error; rewrite ?List.length_rev; try reflexivity; lia ].
+  generalize dependent n; induction ls as [|x xs IHxs]; cbn [length List.rev]; try reflexivity; intros; try lia.
+  { rewrite ListUtil.nth_error_app, List.length_rev, Nat.sub_succ.
     destruct lt_dec.
     { rewrite IHxs by lia.
       rewrite <- (Nat.succ_pred_pos (length xs - n)) by lia.

@@ -42,7 +42,7 @@ Require Import Rewriter.Util.Decidable.
 Require Import Rewriter.Util.Bool.
 Require Import Rewriter.Util.NatUtil.
 Require Rewriter.Util.PrimitiveHList.
-Import Coq.Lists.List ListNotations. Local Open Scope list_scope.
+Import Stdlib.Lists.List ListNotations. Local Open Scope list_scope.
 Local Open Scope Z_scope.
 
 Import EqNotations.

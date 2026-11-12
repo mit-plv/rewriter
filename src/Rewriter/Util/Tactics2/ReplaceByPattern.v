@@ -16,7 +16,7 @@ Module Constr.
       Control.assert_valid_argument "replace_by_pattern" (Int.equal (List.length from) (List.length to));
       let term := Std.eval_pattern (List.map (fun c => (c, Std.AllOccurrences)) from) term in
       match kind_nocast term with
-      | App term args
+      | App term _args
         => let (_, term) := decompose_lam_n_assum (List.length from) term in
            substnl (List.rev to) 0 term
       | _ => Control.throw (Tactic_failure (Some (fprintf "pattern returned non-app: %t" term)))

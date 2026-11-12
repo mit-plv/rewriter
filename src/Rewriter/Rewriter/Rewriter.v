@@ -915,6 +915,7 @@ Module Compilers.
 
             - [Swap i cont]: Swap the first element of the vector with
               the ith element, and keep going with [cont] *)
+        #[warnings="-register-all"]
         Inductive decision_tree :=
         | TryLeaf (k : nat) (onfailure : decision_tree)
         | Failure
