@@ -75,7 +75,7 @@ let make_inductive_from_elim sigma (name : Names.Id.t option) (elim_ty : EConstr
       Evd.set_universe_context sigma uctx
     in
     (sigma,
-     (DeclareInd.declare_mutual_inductive_with_eliminations
+     (DeclareInd.declare_mutual_inductive_with_eliminations ~poly:PolyFlags.default
         mie (univs, UnivNames.empty_binders) [([], List.map (fun _ -> []) ctor_types)],
       0))
   | _ ->
