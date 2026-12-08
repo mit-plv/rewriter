@@ -1356,7 +1356,7 @@ Module Compilers.
           : value_interp_related res (rew Ht in v).
         Proof using raw_pident_to_typed_invert_bind_args_type raw_pident_to_typed_invert_bind_args invert_bind_args_unknown_correct pident_unify_unknown_correct pident_unify_to_typed try_make_transport_base_cps_correct.
           subst K res.
-          revert dependent re; induction t as [t|s IHs d IHd]; cbn [assemble_identifier_rewriters' value'_interp];
+          generalize dependent re; induction t as [t|s IHs d IHd]; cbn [assemble_identifier_rewriters' value'_interp];
             intros; fold (@type.interp).
           { cbn [value_interp_related].
             destruct Ht; cbn [eq_rect].

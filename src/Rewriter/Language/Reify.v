@@ -36,7 +36,7 @@ Require Import Rewriter.Util.Tactics2.DestCase.
 Require Import Rewriter.Util.Tactics2.InstantiateEvar.
 Require Import Rewriter.Util.Tactics2.Constr.Unsafe.MakeAbbreviations.
 Require Import Rewriter.Util.Tactics2.FixNotationsForPerformance.
-Import Coq.Lists.List ListNotations.
+Import Stdlib.Lists.List ListNotations.
 Export Language.PreCommon.
 
 Local Set Primitive Projections.
@@ -54,18 +54,16 @@ Module Compilers.
   Local Set Boolean Equality Schemes.
   Local Set Decidable Equality Schemes.
 
-  Module Import Ltac2.
-    Module Ident.
-      (* TODO: find a less hacky way of doing this *)
-      Ltac constant_to_lambda_reified cst :=
-        let cst := fresh "reified_" cst in constr:(fun cst : True => cst).
-      Ltac2 refine_constant_to_lambda_reified (c : Ltac1.t) : unit :=
-        let f := ltac1:(c |- let v := constant_to_lambda_reified constr:(c) in exact v) in
-        f c.
-      Ltac2 reified_of_constr (c : constr) : ident
-        := Ident.of_constr refine_constant_to_lambda_reified c.
-    End Ident.
-  End Ltac2.
+  Module ReifyIdent.
+    (* TODO: find a less hacky way of doing this *)
+    Ltac constant_to_lambda_reified cst :=
+      let cst := fresh "reified_" cst in constr:(fun cst : True => cst).
+    Ltac2 refine_constant_to_lambda_reified (c : Ltac1.t) : unit :=
+      let f := ltac1:(c |- let v := constant_to_lambda_reified constr:(c) in exact v) in
+      f c.
+    Ltac2 reified_of_constr (c : constr) : ident
+      := Ident.of_constr refine_constant_to_lambda_reified c.
+  End ReifyIdent.
 
   (* this is very super-linear, should not be used in production code *)
   Ltac2 with_term_in_context (cache : (unit -> binder) list) (tys : constr list) (term : constr) (tac : constr -> unit) : unit :=
@@ -151,7 +149,7 @@ Module Compilers.
       := debug_if should_debug_fine_grained (fun () => printf "%s: %a" funname (fun () => msg) ()) ().
     Ltac2 debug_enter_reify (funname : string) (e : constr)
       := debug_if should_debug_enter_reify (fun () => printf "%s: Attempting to reify:" funname; printf "%t" e) ().
-    Ltac2 debug_enter_reify_case (funname : string) (casename : string) (e : constr)
+    Ltac2 debug_enter_reify_case (funname : string) (casename : string) (_e : constr)
       := debug_if should_debug_enter_reify_case (fun () => printf "%s: Case: %s" funname casename) ().
     Ltac2 debug_enter_reify_preprocess (funname : string) (e : constr)
       := debug_if should_debug_enter_reify_preprocess (fun () => printf "%s: Attempting to preprocess:" funname; printf "%t" e) ().
@@ -323,7 +321,7 @@ Module Compilers.
         end in
       Reify.debug_leave_reify_success "type.reify" ty res;
       res.
-    #[deprecated(since="8.15",note="Use Ltac2 type.reify instead.")]
+    #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 type.reify instead.")]
      Ltac reify base_reify base_type ty :=
       let f := ltac2:(base_reify base_type ty
                       |- Control.refine (fun () => reify (fun v => Ltac1.apply_c base_reify [v]) (Ltac1.get_to_constr "type.reify:base_type" base_type) (Ltac1.get_to_constr "type.reify:ty" ty))) in
@@ -359,14 +357,14 @@ Module Compilers.
         | Datatypes.option ?t
           => let rt := reify_rec t in
              debug_Constr_check (fun () => mkApp '@type.option [base; rt])
-        | @interp (*$base*)?base' ?base_interp ?t => t
-        | @einterp (@type (*$base*)?base') (@interp (*$base*)?base' ?base_interp) (@Compilers.type.base (@type (*$base*)?base') ?t) => t
+        | @interp (*$base*)?_base' ?_base_interp ?t => t
+        | @einterp (@type (*$base*)?_base') (@interp (*$base*)?_base' ?_base_interp) (@Compilers.type.base (@type (*$base*)?_base') ?t) => t
         | ?ty => let rt := reify_base ty in
                  debug_Constr_check (fun () => mkApp '@type.type_base [base; rt])
         end in
       Reify.debug_leave_reify_success "base.reify" ty res;
       res.
-    #[deprecated(since="8.15",note="Use Ltac2 base.reify instead.")]
+    #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 base.reify instead.")]
      Ltac reify base reify_base ty :=
       let f := ltac2:(base reify_base ty
                       |- Control.refine (fun () => reify (Ltac1.get_to_constr "base" base) (fun v => Ltac1.apply_c reify_base [v]) (Ltac1.get_to_constr "ty" ty))) in
@@ -396,14 +394,14 @@ Module Compilers.
           | Datatypes.option ?t
             => let rt := reify_rec t in
                debug_Constr_check (fun () => mkApp '@type.option [base; rt])
-          | @interp (*$base*)?base' ?base_interp ?lookup ?t => t
-          | @einterp (@type (*$base*)?base') (@interp (*$base*)?base' ?base_interp ?lookup) (@Compilers.type.base (@type (*$base*)?base') ?t) => t
+          | @interp (*$base*)?_base' ?_base_interp ?_lookup ?t => t
+          | @einterp (@type (*$base*)?_base') (@interp (*$base*)?_base' ?_base_interp ?_lookup) (@Compilers.type.base (@type (*$base*)?_base') ?t) => t
           | ?ty => let rt := reify_base ty in
                    debug_Constr_check (fun () => mkApp '@type.type_base [base; rt])
           end in
         Reify.debug_leave_reify_success "pattern.base.reify" ty res;
         res.
-      #[deprecated(since="8.15",note="Use Ltac2 pattern.base.reify instead.")]
+      #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 pattern.base.reify instead.")]
        Ltac reify base reify_base ty :=
         let f := ltac2:(base reify_base ty
                         |- Control.refine (fun () => reify (Ltac1.get_to_constr "base" base) (fun v => Ltac1.apply_c reify_base [v]) (Ltac1.get_to_constr "ty" ty))) in
@@ -524,7 +522,7 @@ Module Compilers.
                   | Val _
                     => Reify.debug_typing_failure "expr.reify_preprocess" v err;
                        reify_preprocess (v_inlined ())
-                  | Err err'
+                  | Err _err'
                     => (* since the underlying term failed to typecheck, but the argument is not a template parameter, we just assume that it's well-typed to abstract over it *)
                       Reify.debug_typing_failure_assume_well_typed "expr.reify_preprocess" v term ctx_tys tx;
                       reify_preprocess v
@@ -532,7 +530,7 @@ Module Compilers.
            end
       | Constr.Unsafe.Case _ _ _ _ _
         => Reify.debug_enter_reify_case "expr.reify_preprocess" "Case" term;
-           let (cinfo, ret_ty, cinv, x, branches) := destCase term in
+           let (_cinfo, ret_ty, _cinv, x, branches) := destCase term in
            match Constr.Unsafe.kind ret_ty with
            | Constr.Unsafe.Lambda xb ret_ty
              => let ty := Constr.Unsafe.substnl [x] 0 ret_ty in
@@ -621,8 +619,11 @@ Module Compilers.
         ltac:(fun idc => refine idc)
                ltac:(fun _ => ltac2:(Control.zero Reify_ident_cps_failed)).
     Ltac2 reify_ident_opt_of_cps (wrapped_reify_ident_cps : Ltac1.t) : binder list -> constr -> constr option
-      := fun ctx_tys idc
-         => match Control.case (fun () => Ltac1.apply_c wrapped_reify_ident_cps [idc]) with
+      := fun _ctx_tys idc
+         => let apply_cps () :=
+              '(ltac2:(Ltac1.apply wrapped_reify_ident_cps [Ltac1.of_constr idc]
+                         (fun v => Control.refine (fun () => match Ltac1.to_constr v with Some v => v | None => Control.throw (Ltac1.Not_a_constr "reify_ident_opt_of_cps" v) end)))) in
+            match Control.case apply_cps with
             | Val v => let (v, _) := v in Some v
             | Err err
               => match err with
@@ -635,10 +636,10 @@ Module Compilers.
     Ltac2 rec head_reference_under_binders (term : constr) : (Std.reference * constr) result :=
       let k := Constr.Unsafe.kind term in
       match k with
-      | Constr.Unsafe.App f args => head_reference_under_binders f
+      | Constr.Unsafe.App f _args => head_reference_under_binders f
       | Constr.Unsafe.Cast c _ _ => head_reference_under_binders c
       | Constr.Unsafe.Lambda _ body => head_reference_under_binders body
-      | Constr.Unsafe.Constant c inst => Val (Std.ConstRef c, term)
+      | Constr.Unsafe.Constant c _inst => Val (Std.ConstRef c, term)
       | Constr.Unsafe.Var id => Val (Std.VarRef id, term)
       | _ => Err (Not_headed_by_a_constant_under_binders k)
       end.
@@ -660,7 +661,7 @@ Module Compilers.
            | Some e => Control.throw (Cache_contains_element head_constant term rty rterm e)
 
            | None
-             => let id := Fresh.fresh avoid (Ident.reified_of_constr head_constant) in
+             => let id := Fresh.fresh avoid (ReifyIdent.reified_of_constr head_constant) in
                 let avoid := Fresh.Free.union avoid (Fresh.Free.of_ids [id]) in
                 let e := { name := id ; rty := rty ; rterm := rterm } in
                 (cache.(contents) := (avoid, (term, e) :: known));
@@ -710,10 +711,10 @@ Module Compilers.
     Ltac2 rec reify_in_context_opt (base_type : constr) (ident : constr) (reify_base_type : constr -> constr) (reify_ident_opt : binder list -> constr -> constr option) (var : constr) (term : constr) (ctx_tys : binder list) (var_ty_ctx : constr list) (value_ctx : (ident * constr (* ty *) * constr (* var *)) list) (template_ctx : constr list) (cache : Cache.t) : (constr (* ty *) * constr (* term *)) option :=
       let reify_rec_gen term ctx_tys var_ty_ctx template_ctx := reify_in_context_opt base_type ident reify_base_type reify_ident_opt var term ctx_tys var_ty_ctx value_ctx template_ctx cache in
       let reify_rec term := reify_rec_gen term ctx_tys var_ty_ctx template_ctx in
-      let reify_rec_not_head term := reify_rec_gen term ctx_tys var_ty_ctx [] in
+      let _reify_rec_not_head term := reify_rec_gen term ctx_tys var_ty_ctx [] in
       let debug_check e
         := Reify.debug_Constr_check
-             "expr.reify_in_context" (fun e e' err => Message.of_exn err) var
+             "expr.reify_in_context" (fun _e _e' err => Message.of_exn err) var
              (Cache.to_thunked_binder_context cache)
              var_ty_ctx e in
       let reify_ident_opt term
@@ -785,14 +786,14 @@ Module Compilers.
                     if Constr.equal_nounivs c '@Let_In
                     then if Int.equal (Array.length args) 4
                          then (Reify.debug_enter_reify_case "expr.reify_in_context" "LetIn" term;
-                              let (ta, tb, a, b) := (Array.get args 0, Array.get args 1, Array.get args 2, Array.get args 3) in
+                              let (_ta, _tb, a, b) := (Array.get args 0, Array.get args 1, Array.get args 2, Array.get args 3) in
                               Some
                                 (Option.bind
                                    (reify_rec a)
-                                   (fun (rta, ra)
+                                   (fun (_rta, ra)
                                     => Option.bind
                                          (reify_rec b)
-                                         (fun (rtb, rb)
+                                         (fun (_rtb, rb)
                                           => lazy_match! rb with
                                              | @Abs _ _ _ ?s ?d ?f
                                                => Some (d, debug_check (mkApp ('@LetIn) [base_type; ident; var; s; d; ra; f]))
@@ -833,7 +834,7 @@ Module Compilers.
                              (Reify.debug_enter_reify_case "expr.reify_in_context" "App (non-template)" term;
                               Option.bind
                                 (reify_rec_gen x ctx_tys var_ty_ctx [])
-                                (fun (rtx, rx)
+                                (fun (_rtx, rx)
                                  => Option.bind
                                       (reify_rec_gen f ctx_tys var_ty_ctx template_ctx)
                                       (fun (rtf, rf)
@@ -894,7 +895,7 @@ Module Compilers.
         "reify_let_bind_cache"
         (fun ()
          => let debug_Constr_check := Reify.Constr.debug_check_strict "expr.reify_let_bind_cache" in
-            let (rty, rterm) := rty_rterm in
+            let (_rty, rterm) := rty_rterm in
             let rec aux (elems : (_ * Cache.elem) list)
               := match elems with
                  | [] => rterm
@@ -902,7 +903,7 @@ Module Compilers.
                    => let (_, elem) := elem in
                       let (name, rv) := (elem.(Cache.name), elem.(Cache.rterm)) in
                       let rty := Constr.type rv in
-                      let x := Constr.Binder.make (Some name) rty in
+                      let _x := Constr.Binder.make (Some name) rty in
                       Reify.debug_let_bind "reify_let_bind_cache" name rty rv;
                       let rterm := Constr.in_context
                                      name rty (fun ()
@@ -1001,7 +1002,7 @@ Module Compilers.
       let eq_refl := '@eq_refl in
       let mk_type_interp t := mkApp type_interp [base_type; base_interp; t] in
       (* get the term we're reifying *)
-      let (t, rhs) := lazy_match! goal with [ |- @eq ?t ?lhs ?rhs ] => (t, rhs) end in
+      let (t, rhs) := lazy_match! goal with [ |- @eq ?t ?_lhs ?rhs ] => (t, rhs) end in
       (* play some games to get an evar we can run [intro var] in for reification *)
       let r := '_ in
       let intermediate := Reify.debug_profile "_Reify_rhs.make intermediate" (fun () => '(@Interp $base_type $ident $base_interp $interp_ident _ $r)) in
@@ -1055,21 +1056,21 @@ Module Compilers.
           Reify.debug_fine_grained "expr._Reify_rhs" (fun () => fprintf "abstract exact_no_check %t" pf);
           Reify.debug_profile "_Reify_rhs.abstract exact_no_check UnderLets.cached_interp_related_impl..." (fun () => abstract (Std.exact_no_check pf)) ].
 
-    #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+    #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
      Ltac reify base_type ident reify_base_type reify_ident var term :=
       let f := ltac2:(base_type ident reify_base_type reify_ident var term
                       |- let reify_base_type := fun ty => Ltac1.apply_c reify_base_type [ty] in
                          let reify_ident_opt := reify_ident_opt_of_cps reify_ident in
                          Control.refine (fun () => reify (Ltac1.get_to_constr "base_type" base_type) (Ltac1.get_to_constr "ident" ident) reify_base_type reify_ident_opt (Ltac1.get_to_constr "var" var) (Ltac1.get_to_constr "term" term) None)) in
       constr:(ltac:(f base_type ident reify_base_type ltac:(wrap_reify_ident_cps reify_ident) constr:(var) term)).
-    #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+    #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
      Ltac Reify base_type ident reify_base_type reify_ident term :=
       let f := ltac2:(base_type ident reify_base_type reify_ident term
                       |- let reify_base_type := fun ty => Ltac1.apply_c reify_base_type [ty] in
                          let reify_ident_opt := reify_ident_opt_of_cps reify_ident in
                          Control.refine (fun () => _Reify (Ltac1.get_to_constr "base_type" base_type) (Ltac1.get_to_constr "ident" ident) reify_base_type reify_ident_opt (Ltac1.get_to_constr "term" term))) in
       constr:(ltac:(f base_type ident reify_base_type ltac:(wrap_reify_ident_cps reify_ident) term)).
-    #[deprecated(since="8.15",note="Use Ltac2 instead.")]
+    #[warnings="-deprecated-ltac2-definition-since-8.15", deprecated(since="8.15",note="Use Ltac2 instead.")]
      Ltac Reify_rhs base_type ident reify_base_type reify_ident base_interp interp_ident _ :=
       let f := ltac2:(base_type ident reify_base_type reify_ident base_interp interp_ident
                       |- let reify_base_type := fun ty => Ltac1.apply_c reify_base_type [ty] in

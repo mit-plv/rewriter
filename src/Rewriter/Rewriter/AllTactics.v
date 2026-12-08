@@ -19,6 +19,8 @@ Require Import Rewriter.Rewriter.InterpProofs.
 Require Import Rewriter.Util.Tactics.Head.
 Require Import Rewriter.Util.Tactics.CacheTerm.
 Require Import Rewriter.Util.Tactics.ConstrFail.
+Require Ltac2.Ltac2.
+Require Rewriter.Util.Tactics2.Ltac1.
 
 Module Compilers.
   Import Language.Wf.Compilers.
@@ -147,7 +149,7 @@ Module Compilers.
       let exprExtraInfo := (eval hnf in (Basic.GoalType.exprExtraInfo basic_package)) in
       let exprReifyInfo := (eval hnf in (Basic.GoalType.exprReifyInfo basic_package)) in
       let ident_is_var_like := lazymatch basic_package with {| Basic.GoalType.ident_is_var_like := ?ident_is_var_like |} => ident_is_var_like end in
-      let reify_package := Basic.Tactic.reify_package_of_package basic_package in
+      let reify_package := constr:(Basic.GoalType.exprReifyInfo basic_package) in
       let pkg_proofs_type := type of pkg_proofs in
       let pkg := lazymatch (eval hnf in pkg_proofs_type) with @package_proofs ?base ?ident ?pkg => pkg end in
       let specs := lazymatch type of specs_proofs with
@@ -285,7 +287,7 @@ Module Compilers.
         | {| Classes.ident := ?ident
              ; Classes.ident_interp := ?ident_interp |}
           => time_if_perf3 time_ntcrefine ltac:(fun _ => notypeclasses refine (@expr.Reify_rhs _ ident _ ident_interp _ _ _ _ _ _)) ();
-             [ time_if_perf3 time_reify Basic.Tactic.expr_reified_hint_via_reify_package exprReifyInfo | ]
+             [ time_if_perf3 time_reify ltac:(fun pkg => let f := ltac2:(pkg |- match Ltac2.Ltac1.to_constr pkg with Ltac2.Init.Some pkg => Basic.Tactic.expr_reified_hint_via_reify_package pkg | Ltac2.Init.None => Ltac2.Control.throw (Tactics2.Ltac1.Not_a_constr "exprReifyInfo" pkg) end) in f pkg) exprReifyInfo | ]
         end.
 
       Ltac prove_Wf_with verified_rewriter_package :=
@@ -350,7 +352,12 @@ Module Compilers.
                        |}
                        => let base_type := constr:(base.type base) in
                           let base_type_interp := constr:(base.interp base_interp) in
-                          let reify_type := Basic.Tactic.reify_type_via_reify_package (RewriteRules.GoalType.exprReifyInfo verified_rewriter_package) in
+                          let reify_pkg := constr:(RewriteRules.GoalType.exprReifyInfo verified_rewriter_package) in
+                          let reify_type ty :=
+                            let f := ltac2:(pkg ty
+                                            |- let get name v := match Ltac2.Ltac1.to_constr v with Ltac2.Init.Some v => v | Ltac2.Init.None => Ltac2.Control.throw (Tactics2.Ltac1.Not_a_constr name v) end in
+                                               Ltac2.Control.refine (fun () => Basic.Tactic.reify_type_via_reify_package (get "reify_pkg" pkg) (get "ty" ty))) in
+                            constr:(ltac:(f reify_pkg ty)) in
                           unshelve (
                               time_if_perf3 time_etrans ltac:(fun _ => etransitivity_for_sides do_lhs do_rhs) ();
                               time_if_perf3 time_generalize ltac:(fun _ => generalize_hyps_for_rewriting base reify_type base_interp) ();

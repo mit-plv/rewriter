@@ -50,7 +50,7 @@ Global Strategy expand [nat_rect_arrow_nodep nat_rect_nodep Thunked.nat_rect].
 Create HintDb natsimplify discriminated.
 
 Global Hint Resolve mod_bound_pos Nat.add_le_mono : arith.
-#[global] Hint Rewrite @mod_small @mod_mod @mod_1_l @mod_1_r succ_pred using lia : natsimplify.
+#[global] Hint Rewrite @mod_small @Div0.mod_mod @mod_1_l @mod_1_r succ_pred using lia : natsimplify.
 
 #[global] Hint Rewrite sub_diag add_0_l add_0_r sub_0_r sub_succ : natsimplify.
 
@@ -189,7 +189,7 @@ Qed.
 
 Lemma mod_add_l : forall a b c, b <> 0 -> (a * b + c) mod b = c mod b.
 Proof.
-  intros; rewrite Nat.add_comm; auto using mod_add.
+  intros; rewrite Nat.add_comm; auto using Div0.mod_add.
 Qed.
 
 Lemma mod_add_l' : forall a b c, b <> 0 -> (b * a + c) mod b = c mod b.
@@ -218,7 +218,7 @@ Proof.
     rewrite div_minus in H by auto.
     apply Nat.add_cancel_r in H.
     replace x with ((x - 4) + (1 * 4)) in H0 by lia.
-    rewrite Nat.mod_add in H0 by auto.
+    rewrite Nat.Div0.mod_add in H0 by auto.
     pose proof (IHc _ H H0) as H2.
     destruct H2 as [x0 H2].
     exists (x0 + 1).
@@ -284,7 +284,7 @@ Qed.
 #[global] Hint Rewrite S_pred_nonzero using lia : natsimplify.
 
 Lemma mod_same_eq a b : a <> 0 -> a = b -> b mod a = 0.
-Proof. intros; subst; apply mod_same; assumption. Qed.
+Proof. intros; subst; apply Div0.mod_same; assumption. Qed.
 
 #[global] Hint Rewrite @mod_same_eq using lia : natsimplify.
 Global Hint Resolve mod_same_eq : arith.
@@ -302,7 +302,7 @@ Lemma S_mod_full a b : a <> 0 -> (S b) mod a = if eq_nat_dec (S (b mod a)) a
 Proof.
   change (S b) with (1+b); intros.
   pose proof (mod_bound_pos b a).
-  rewrite add_mod by assumption.
+  rewrite Div0.add_mod by assumption.
   destruct (eq_nat_dec (S (b mod a)) a) as [H'|H'];
     destruct a as [|[|a]]; autorewrite with natsimplify in *;
       try congruence; try reflexivity.
@@ -329,7 +329,7 @@ Qed.
 (** Helper to get around the lack of function extensionality *)
 Definition eq_nat_dec_right_val n m (pf0 : n <> m) : { pf | eq_nat_dec n m = right pf }.
 Proof.
-  revert dependent n; induction m as [|m IHm]; destruct n as [|n]; simpl;
+  generalize dependent n; induction m as [|m IHm]; destruct n as [|n]; simpl;
     intro pf0;
     [ (exists pf0; exfalso; abstract congruence)
     | eexists; reflexivity
@@ -417,7 +417,7 @@ Proof. lia *. Qed.
 Lemma mod_pow_same b e : b <> 0 -> e <> 0 -> b^e mod b = 0.
 Proof.
   intros; destruct e as [|e]; [ lia | simpl ].
-  rewrite mul_comm, mod_mul by lia; lia.
+  rewrite mul_comm, Div0.mod_mul by lia; lia.
 Qed.
 
 Lemma setbit_high : forall x i, (x < 2^i -> setbit x i = x + 2^i)%nat.
@@ -444,7 +444,7 @@ Proof.
       { replace (2^i) with (2^(i - n) * 2^n)
           by (rewrite <- pow_add_r, ?le_plus_minus_r, ?sub_add by lia; lia).
         rewrite div_add by auto with arith.
-        rewrite <- add_mod_idemp_r, mod_pow_same, add_0_r by lia.
+        rewrite <- Div0.add_mod_idemp_r, mod_pow_same, add_0_r by lia.
         reflexivity. } }
     { match goal with
       | [ |- ?x = ?y ]

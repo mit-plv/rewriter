@@ -29,7 +29,7 @@ Require Import Rewriter.Util.Equality.
 Require Import Rewriter.Util.IffT.
 Require Import Rewriter.Util.CPSNotations.
 Require Import Rewriter.Util.Notations.
-Import Coq.Lists.List ListNotations. Local Open Scope list_scope.
+Import Stdlib.Lists.List ListNotations. Local Open Scope list_scope.
 
 Import EqNotations.
 Module Compilers.
@@ -1222,7 +1222,7 @@ Proof. hnf; etransitivity; eassumption || symmetry; eassumption. Qed.
             (Hwf : @wf var1 var2 G1 t e1 e2)
         : @wf var2 var1 G2 t e2 e1.
       Proof using Type.
-        revert dependent G2; induction Hwf; constructor;
+        generalize dependent G2; induction Hwf; constructor;
           repeat first [ progress cbn in *
                        | solve [ eauto ]
                        | progress intros
@@ -1239,7 +1239,7 @@ Proof. hnf; etransitivity; eassumption || symmetry; eassumption. Qed.
             (Hwf : @wf var1 var2 G1 t e1 e2)
         : @wf var1 var2 G2 t e1 e2.
       Proof using Type.
-        revert dependent G2; induction Hwf; constructor;
+        generalize dependent G2; induction Hwf; constructor;
           repeat first [ progress cbn in *
                        | progress intros
                        | solve [ eauto ]
@@ -1271,7 +1271,7 @@ Proof. hnf; etransitivity; eassumption || symmetry; eassumption. Qed.
         : @wf var1 var3 G3 t e1 e3.
       Proof.
         remember G1 as G1' eqn:HG1 in *; subst G1 G2 G3.
-        revert dependent e3; revert dependent G; induction Hwf12;
+        generalize dependent e3; generalize dependent G; induction Hwf12;
           repeat first [ progress cbn in *
                        | solve [ eauto ]
                        | progress intros
@@ -1338,7 +1338,7 @@ Proof. hnf; etransitivity; eassumption || symmetry; eassumption. Qed.
             (Hwf3 : @wf var3 _ G3 t e3 e123)
         : @wf3 base_type ident var1 var2 var3 G t e1 e2 e3.
       Proof using Type.
-        subst G2 G3; revert dependent e3; revert dependent e2; revert dependent G; induction Hwf1; intros.
+        subst G2 G3; generalize dependent e3; generalize dependent e2; generalize dependent G; induction Hwf1; intros.
         Time all: repeat first [ progress subst
                                | progress cbn [projT1 projT2 fst snd eq_rect
                                                  wf3_aux1 wf3_aux2 wf3_aux3] in *
@@ -1442,7 +1442,7 @@ Proof. hnf; etransitivity; eassumption || symmetry; eassumption. Qed.
             (Hwf4 : @wf var4 _ G4 t e4 e1234)
         : @wf4 base_type ident var1 var2 var3 var4 G t e1 e2 e3 e4.
       Proof using Type.
-        subst G2 G3 G4; revert dependent e4; revert dependent e3; revert dependent e2; revert dependent G; induction Hwf1; intros.
+        subst G2 G3 G4; generalize dependent e4; generalize dependent e3; generalize dependent e2; generalize dependent G; induction Hwf1; intros.
         Time all: repeat first [ progress subst
                                | progress cbn [projT1 projT2 fst snd eq_rect
                                                  wf4_aux1 wf4_aux2 wf4_aux3 wf4_aux4] in *
@@ -1771,7 +1771,7 @@ Proof. hnf; etransitivity; eassumption || symmetry; eassumption. Qed.
               /\ type.and_for_each_lhs_of_arrow (fun t => expr.wf G) args1 (rew pft in args2) }.
         Proof using Type.
           destruct H_at_base; [ | destruct_head'_and; now unshelve eapply invert_wf_App_curried_not_app ].
-          revert dependent t2; induction t1, t2; intros.
+          generalize dependent t2; induction t1, t2; intros.
           all: repeat first [ progress cbn [type.count_args App_curried eq_rect type.final_codomain type.and_for_each_lhs_of_arrow] in *
                             | progress subst
                             | progress destruct_head'_and
@@ -1859,7 +1859,7 @@ Proof. hnf; etransitivity; eassumption || symmetry; eassumption. Qed.
         Proof using buildInvertIdentCorrect try_make_transport_base_cps_correct.
           destruct (invert_expr.reflect_list e1) eqn:H1, (invert_expr.reflect_list e2) eqn:H2;
             try (split; congruence); expr.invert_subst;
-              try revert dependent e2; try revert dependent e1;
+              try generalize dependent e2; try generalize dependent e1;
                 match goal with
                 | [ |- context[Some ?l = None] ]
                   => induction l as [|x xs IHxs]
@@ -1913,7 +1913,7 @@ Proof. hnf; etransitivity; eassumption || symmetry; eassumption. Qed.
         Proof using buildInvertIdentCorrect try_make_transport_base_cps_correct.
           destruct (invert_expr.reflect_option e1) eqn:H1, (invert_expr.reflect_option e2) eqn:H2;
             try (split; congruence); expr.invert_subst;
-              try (revert dependent e2; intro); try (revert dependent e1; intro);
+              try (generalize dependent e2; intro); try (generalize dependent e1; intro);
                 match goal with
                 | [ |- context[Some ?l = None] ]
                   => destruct l
@@ -2380,7 +2380,7 @@ Proof. hnf; etransitivity; eassumption || symmetry; eassumption. Qed.
               (Hoffset : forall p, PositiveMap.find p ctx <> None -> (p < offset)%positive)
           : expr.wf G2 (var2:=var2) (from_flat (to_flat' (t:=t) e1 offset) var1 ctx) e2.
         Proof using try_make_transport_base_type_cps_correct.
-          revert dependent offset; revert dependent G2; revert dependent ctx; induction Hwf; intros.
+          generalize dependent offset; generalize dependent G2; generalize dependent ctx; induction Hwf; intros.
           all: repeat first [ progress cbn [from_flat to_flat' List.In projT1 projT2 fst snd] in *
                             | progress intros
                             | destructure_step
@@ -2551,7 +2551,7 @@ Proof. hnf; etransitivity; eassumption || symmetry; eassumption. Qed.
           : type.related R (expr.interp ident_interp1 (from_flat (to_flat' e1 cur_idx) _ ctx)) (expr.interp ident_interp2 e2).
         Proof using try_make_transport_base_type_cps_correct ident_interp_Proper.
           setoid_rewrite PositiveMap.mem_find in Hidx.
-          revert dependent cur_idx; revert dependent ctx; induction Hwf; intros;
+          generalize dependent cur_idx; generalize dependent ctx; induction Hwf; intros;
             t.
         Qed.
 

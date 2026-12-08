@@ -15,7 +15,7 @@ Require Import Rewriter.Util.Tactics.SpecializeAllWays.
 Require Import Rewriter.Util.Tactics.SpecializeBy.
 Require Import Rewriter.Util.Tactics.SplitInContext.
 Require Import Rewriter.Util.Tactics.SetoidSubst.
-Import Coq.Lists.List ListNotations. Local Open Scope list_scope.
+Import Stdlib.Lists.List ListNotations. Local Open Scope list_scope.
 
 Import EqNotations.
 Module Compilers.
@@ -50,7 +50,7 @@ Module Compilers.
             : expr.wf G1 (t:=t) e1 e2 -> expr.wf G2 (subst_var_like1 e1) (subst_var_like2 e2).
           Proof.
             cbv [is_var_like_wfT] in *.
-            intro Hwf; revert dependent G2; induction Hwf;
+            intro Hwf; generalize dependent G2; induction Hwf;
               cbn [SubstVarLike.subst_var_like];
               repeat first [ match goal with
                              | [ H : is_var_like1 _ ?x = _, H' : is_var_like2 _ ?y = _ |- _ ]
@@ -178,7 +178,7 @@ Module Compilers.
               (Hwf : @wf T1 T2 P1 G1 e1 e2)
           : @wf T1 T2 P2 G2 e1 e2.
         Proof.
-          revert dependent G2; induction Hwf; constructor;
+          generalize dependent G2; induction Hwf; constructor;
             repeat first [ progress cbn in *
                          | progress intros
                          | solve [ eauto ]
@@ -262,7 +262,7 @@ Module Compilers.
         Proof.
           assert (forall A (P : list A -> Prop), P nil -> exists l, P l).
           { intros; now eapply (ex_intro _ nil). }
-          revert dependent P; revert dependent P_parts; revert dependent G; revert dependent e1; revert dependent e2; revert dependent x2;
+          generalize dependent P; generalize dependent P_parts; generalize dependent G; generalize dependent e1; generalize dependent e2; generalize dependent x2;
             induction x1 as [|x1 xs1 IHx1], x2 as [|x2 xs2];
             cbn [splice_list length nth_error]; intros; try congruence.
           { eapply He; [ exists nil; reflexivity | eapply HP; eauto ].
@@ -480,7 +480,7 @@ Module Compilers.
               (@UnderLets.flat_map _ ident var1' ident var1 f1 f'1 T1 e1)
               (@UnderLets.flat_map _ ident var2' ident var2 f2 f'2 T2 e2).
         Proof using Type.
-          revert dependent G; induction Hwf; cbn [UnderLets.flat_map]; intros.
+          generalize dependent G; induction Hwf; cbn [UnderLets.flat_map]; intros.
           { constructor; hnf; eauto. }
           { eapply @wf_splice; [ eapply Hf; eassumption | ].
             intros; constructor; auto; intros.
@@ -552,7 +552,7 @@ Module Compilers.
             -> @interp_related_gen T1 t R' R e v2
             -> v1 == v2.
         Proof using Type.
-          revert dependent t; induction e; cbn [interp_related_gen];
+          generalize dependent t; induction e; cbn [interp_related_gen];
             repeat first [ progress intros
                          | progress destruct_head'_ex
                          | progress destruct_head'_and
@@ -1259,7 +1259,7 @@ Module Compilers.
               (@flat_map _ ident var1 ident var2 f f' T1 e)
               v.
         Proof using Type.
-          revert dependent v; induction e as [|? ? ? IHe]; cbn [flat_map interp_related_gen] in *; intros; [ assumption | ].
+          generalize dependent v; induction e as [|? ? ? IHe]; cbn [flat_map interp_related_gen] in *; intros; [ assumption | ].
           repeat first [ progress destruct_head'_ex
                        | progress destruct_head'_and
                        | progress subst
@@ -1394,15 +1394,15 @@ Module Compilers.
               (Hk : forall G' e1 e2, (exists seg, G' = seg ++ G) -> expr.wf G' e1 e2 -> wf P G' (k1 e1) (k2 e2))
           : wf P G (reify_and_let_binds_base_cps ident_is_var_like e1 T1 k1) (reify_and_let_binds_base_cps ident_is_var_like e2 T2 k2).
         Proof.
-          revert dependent G; induction t; cbn [reify_and_let_binds_base_cps]; intros;
+          generalize dependent G; induction t; cbn [reify_and_let_binds_base_cps]; intros;
             cbv [option_rect];
             try erewrite !SubstVarLike.wfT_is_recursively_var_or_ident by eassumption;
             break_innermost_match; wf_reify_and_let_binds_base_cps_t Hk; eauto.
-          all: repeat match goal with H : list (sigT _) |- _ => revert dependent H end.
-          all: revert dependent k1; revert dependent k2.
+          all: repeat match goal with H : list (sigT _) |- _ => generalize dependent H end.
+          all: generalize dependent k1; generalize dependent k2.
           all: lazymatch goal with
                | [ |- context[List.Forall2 _ ?l1 ?l2] ]
-                 => is_var l1; is_var l2; revert dependent l2; induction l1; intro l2; destruct l2; intros
+                 => is_var l1; is_var l2; generalize dependent l2; induction l1; intro l2; destruct l2; intros
                end;
             wf_reify_and_let_binds_base_cps_t Hk.
         Qed.
@@ -1412,7 +1412,7 @@ Module Compilers.
               (Hwf : expr.wf G e1 e2)
           : expr.wf G (let_bind_return ident_is_var_like e1) (let_bind_return ident_is_var_like e2).
         Proof.
-          revert dependent G; induction t; intros; cbn [let_bind_return]; cbv [invert_Abs];
+          generalize dependent G; induction t; intros; cbn [let_bind_return]; cbv [invert_Abs];
             wf_safe_t;
             expr.invert_match; expr.inversion_wf; try solve [ wf_t ].
           { apply wf_to_expr.
@@ -1480,7 +1480,7 @@ Module Compilers.
                              | [ H : SubstVarLike.is_recursively_var_or_ident _ _ = _ |- _ ] => clear H
                              | [ |- ?Q (UnderLets.interp _ (list_rect ?P ?X ?Y ?ls ?k)) ]
                                => is_var ls; is_var k;
-                                  revert dependent k; induction ls; cbn [list_rect];
+                                  generalize dependent k; induction ls; cbn [list_rect];
                                   [ | generalize dependent (list_rect P X Y) ]; intros
                              | [ |- ?x = ?y :> unit ] => destruct x, y; reflexivity
                              | [ |- context[reify_list (_ :: _)] ] => rewrite expr.reify_list_cons
@@ -1577,15 +1577,15 @@ Module Compilers.
               (Hk : forall e1 v, interp e1 == v -> interp (to_expr (k1 e1)) == k2 v)
           : interp (to_expr (reify_and_let_binds_base_cps ident_is_var_like e1 _ k1)) == k2 (interp e2).
         Proof using buildInvertIdentCorrect ident_interp_Proper try_make_transport_base_cps_correct.
-          revert dependent G; revert dependent t'; induction t; cbn [reify_and_let_binds_base_cps]; intros;
+          generalize dependent G; generalize dependent t'; induction t; cbn [reify_and_let_binds_base_cps]; intros;
             cbv [option_rect];
             try erewrite !SubstVarLike.wfT_is_recursively_var_or_ident by eassumption;
             break_innermost_match; interp_to_expr_reify_and_let_binds_base_cps_t Hk.
-          all: repeat match goal with H : list (sigT _) |- _ => revert dependent H end.
-          all: revert dependent k1; revert dependent k2.
+          all: repeat match goal with H : list (sigT _) |- _ => generalize dependent H end.
+          all: generalize dependent k1; generalize dependent k2.
           all: lazymatch goal with
                | [ |- context[List.Forall2 _ ?l1 ?l2 ] ]
-                 => is_var l1; is_var l2; revert dependent l2; induction l1; intro l2; destruct l2; intros
+                 => is_var l1; is_var l2; generalize dependent l2; induction l1; intro l2; destruct l2; intros
                end;
             interp_to_expr_reify_and_let_binds_base_cps_t Hk.
         Qed.
@@ -1596,7 +1596,7 @@ Module Compilers.
               (Hwf : expr.wf G e1 e2)
           : interp (let_bind_return ident_is_var_like e1) == interp e2.
         Proof using buildInvertIdentCorrect ident_interp_Proper try_make_transport_base_cps_correct.
-          revert dependent G; induction t; intros; cbn [let_bind_return type.eqv expr.interp] in *; cbv [invert_Abs respectful] in *;
+          generalize dependent G; induction t; intros; cbn [let_bind_return type.eqv expr.interp] in *; cbv [invert_Abs respectful] in *;
             repeat first [ progress wf_safe_t
                          | progress expr.invert_subst
                          | progress expr.invert_match
@@ -1967,7 +1967,7 @@ Module Compilers.
                     let C := fresh "C" in
                     is_var k; is_var f; is_var ls1; is_var ls2;
                       set (P:=Pv); set (N:=Nv); set (C:=Cv);
-                        revert dependent f; intro f; revert dependent k; intro k; revert f k;
+                        generalize dependent f; intro f; generalize dependent k; intro k; revert f k;
                           induction H; cbn [list_rect]; intros
                end.
           all: repeat match goal with

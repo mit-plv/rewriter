@@ -13,6 +13,7 @@ Require Import Rewriter.Util.LetIn.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Set Implicit Arguments.
+Local Set Warnings "-native-compiler-disabled".
 
 Definition extra_fuel : nat := 100%nat.
 Definition cutoff_elem_count := 6%N.
@@ -23,7 +24,7 @@ Definition min_fractional_change_for_nonlinear_sample : Q := 1%Q. (* if going fr
 Definition max_subdivisions := 8%nat.
 Definition continued_fraction_precision := 4%nat.
 
-Local Set Warnings Append "-ambiguous-paths".
+Local Set Warnings "-ambiguous-paths".
 Local Coercion N.of_nat : nat >-> N.
 Local Coercion N.to_nat : N >-> nat.
 Local Coercion Z.of_N : N >-> Z.

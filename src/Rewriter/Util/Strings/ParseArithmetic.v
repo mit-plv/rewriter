@@ -74,7 +74,10 @@ Definition digits_to_N (base : N) (digits : list N) : N
        digits
        0%N.
 
-Redirect "log" Check eq_refl : digits_to_N 10 [1;2;3;4;5;6]%N = 123456%N.
+Section __.
+  Local Set Warnings "-default-output-directory".
+  Redirect "log" Check eq_refl : digits_to_N 10 [1;2;3;4;5;6]%N = 123456%N.
+End __.
 
 Local Coercion N.of_nat : nat >-> N.
 Local Coercion Z.of_N : N >-> Z.
@@ -107,10 +110,13 @@ Definition parse_num (allow_neg : bool) : ParserAction Q
      || parse_num_gen allow_neg 10 parse_dec_prefix
      || parse_num_gen allow_neg 16 parse_hex_prefix.
 
-Redirect "log" Check let ls := [("-1234", -(1234):Q); ("0xF", 15:Q); ("10.5", (10 + 5/10)); ("-10.5", -(10+5/10))]%Q in
-                     eq_refl
-                     : List.map (fun '(s, v) => ((parse_num true;;->{fun v _ => v} ε)%parse s )) ls
-                       = List.map (fun '(s, v) => [(v, "")]) ls.
+Section __.
+  Local Set Warnings "-default-output-directory".
+  Redirect "log" Check let ls := [("-1234", -(1234):Q); ("0xF", 15:Q); ("10.5", (10 + 5/10)); ("-10.5", -(10+5/10))]%Q in
+                       eq_refl
+                       : List.map (fun '(s, v) => ((parse_num true;;->{fun v _ => v} ε)%parse s )) ls
+                         = List.map (fun '(s, v) => [(v, "")]) ls.
+End __.
 
 Inductive Qexpr := Qv (_ : Q) | Qeopp (a : Qexpr) | Qeadd (a b : Qexpr) | Qesub (a b : Qexpr) | Qemul (a b : Qexpr) | Qediv (a b : Qexpr) | Qepow (b e : Qexpr).
 Coercion Qv : Q >-> Qexpr.
@@ -243,4 +249,7 @@ Definition parsepositive_arith_strict := parsepositive_arith_strict_with_vars []
 Definition parseN_arith_strict := parseN_arith_strict_with_vars [].
 Definition parsenat_arith_strict := parsenat_arith_strict_with_vars [].
 
-Redirect "log" Check eq_refl : parseQexpr_arith "1 + -2" = Some (1%Q + - 2%Q)%Qexpr.
+Section __.
+  Local Set Warnings "-default-output-directory".
+  Redirect "log" Check eq_refl : parseQexpr_arith "1 + -2" = Some (1%Q + - 2%Q)%Qexpr.
+End __.

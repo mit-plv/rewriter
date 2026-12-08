@@ -4,7 +4,7 @@ Require Rewriter.Util.Tactics2.Array.
 Require Rewriter.Util.Tactics2.Proj.
 Require Rewriter.Util.Tactics2.Option.
 Require Import Rewriter.Util.Tactics2.Iterate.
-Local Set Warnings Append "-masking-absolute-name".
+Local Set Warnings "-masking-absolute-name".
 Require Import Rewriter.Util.plugins.Ltac2Extra.
 Import Ltac2.Constr.
 Import Ltac2.Bool.

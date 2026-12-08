@@ -17,7 +17,7 @@ Require Import Rewriter.Util.Bool.
 Require Import Rewriter.Util.ListUtil.
 Require Import Rewriter.Util.Prod.
 Require Import Rewriter.Util.Notations.
-Import Coq.Lists.List ListNotations.
+Import Stdlib.Lists.List ListNotations.
 Export Language.PreCommon.
 
 Local Set Primitive Projections.
@@ -1468,7 +1468,7 @@ Module Compilers.
       End with_base.
     End Flat.
 
-    Definition ERROR {T} (v : T) : T. exact v. Qed.
+    Definition ERROR {T} (v : T) : T. Proof. exact v. Qed.
 
     Section with_base.
       Context {base_type : Type}

@@ -16,8 +16,8 @@ Module Export Pre.
       and natural names of all unbound de Bruijn indices, this list
       should ideally be unused, for performance reasons *)
   (** Modify this to get more match-to-elim conversion *)
-  Ltac2 mutable reify_preprocess_extra (ctx_tys : binder list) (term : constr) := term.
-  Ltac2 mutable reify_ident_preprocess_extra (ctx_tys : binder list) (term : constr) := term.
+  Ltac2 mutable reify_preprocess_extra (_ctx_tys : binder list) (term : constr) := term.
+  Ltac2 mutable reify_ident_preprocess_extra (_ctx_tys : binder list) (term : constr) := term.
   (** Change this with [Ltac2 Set reify_debug_level ::= 1.] to get
       more debugging. *)
   Ltac2 mutable reify_debug_level : int := 0.
