@@ -296,7 +296,6 @@ Module Compilers.
             try solve [ destruct_head'_or;
                         exfalso;
                         repeat match goal with
-                               | [ H : ?T, H' : ?T |- _ ] => clear H'
                                | [ H : ?T |- _ ]
                                  => lazymatch type of H with
                                     | _ = _ :> nat => fail
@@ -307,6 +306,7 @@ Module Compilers.
                                     | ~(_ < _)%nat => fail
                                     | _ => clear H
                                     end
+                               | [ H : ?T, H' : ?T |- _ ] => clear H'
                                | [ H : context[length ?ls] |- _ ]
                                  => generalize dependent (length ls); intros
                                | _ => progress subst
