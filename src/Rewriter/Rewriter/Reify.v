@@ -1493,7 +1493,7 @@ Module Compilers.
         time_tac_in_constr_if_debug1
           ltac:(fun _
                 => let rewrite_head2
-                       := (eval cbv [id
+                       := (eval lazy [id
                                        pr2_rewrite_rules
                                        projT1 projT2
                                        cpsbind cpscall cps_option_bind cpsreturn
